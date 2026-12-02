@@ -1,97 +1,56 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_application_1/controllers/orderscontroller.dart';
+import 'package:flutter_application_1/services/api_service.dart';
+import 'package:flutter_application_1/utils/formatters.dart';
+import 'package:get/get.dart';
 
 class OrdersScreen extends StatelessWidget {
   const OrdersScreen({super.key});
 
-  // Hardcoded orders
-  static const List<Map<String, String>> orders = [
-    {
-      'id': '#DS-1001',
-      'item': 'Toyota Prado TX 2018',
-      'date': '28 Oct 2026',
-      'price': 'KES 6,200,000',
-      'status': 'Delivered',
-    },
-    {
-      'id': '#DS-1002',
-      'item': 'Mazda CX-5 2019',
-      'date': '30 Oct 2026',
-      'price': 'KES 3,450,000',
-      'status': 'Shipped',
-    },
-    {
-      'id': '#DS-1003',
-      'item': 'Subaru Forester XT 2017',
-      'date': '02 Nov 2026',
-      'price': 'KES 2,850,000',
-      'status': 'Processing',
-    },
-    {
-      'id': '#DS-1004',
-      'item': 'Honda Fit 2016',
-      'date': '03 Nov 2026',
-      'price': 'KES 1,100,000',
-      'status': 'Cancelled',
-    },
-  ];
-
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text('My Orders'), centerTitle: true),
-      body: ListView.separated(
-        padding: const EdgeInsets.all(16),
-        itemCount: orders.length,
-        // ignore: unnecessary_underscores
-        separatorBuilder: (_, __) => const SizedBox(height: 12),
-        itemBuilder: (context, index) {
-          final order = orders[index];
-          return _OrderCard(
-            id: order['id']!,
-            item: order['item']!,
-            date: order['date']!,
-            price: order['price']!,
-            status: order['status']!,
-          );
-        },
-      ),
-    );
+    final controller = Get.put(OrdersController());
+    return Obx(() {
+      return Scaffold(
+        appBar: AppBar(title: const Text('My Orders'), centerTitle: true),
+        body: controller.isLoading.value
+            ? const Center(child: CircularProgressIndicator())
+            : controller.errorMessage.value.isNotEmpty
+            ? _LoadError(
+                message: controller.errorMessage.value,
+                onRetry: controller.getOrders,
+              )
+            : controller.orders.isEmpty
+            ? const Center(child: Text('You have no orders yet.'))
+            : ListView.separated(
+                padding: const EdgeInsets.all(16),
+                itemCount: controller.orders.length,
+                separatorBuilder: (_, _) => const SizedBox(height: 12),
+                itemBuilder: (context, index) {
+                  return _OrderCard(order: controller.orders[index]);
+                },
+              ),
+      );
+    });
   }
 }
 
 class _OrderCard extends StatelessWidget {
-  final String id;
-  final String item;
-  final String date;
-  final String price;
-  final String status;
+  const _OrderCard({required this.order});
 
-  const _OrderCard({
-    required this.id,
-    required this.item,
-    required this.date,
-    required this.price,
-    required this.status,
-  });
-
-  Color _statusColor() {
-    switch (status) {
-      case 'Delivered':
-        return Colors.green;
-      case 'Shipped':
-        return Colors.blue;
-      case 'Processing':
-        return Colors.orange;
-      case 'Cancelled':
-        return Colors.red;
-      default:
-        return Colors.grey;
-    }
-  }
+  final Map<String, dynamic> order;
 
   @override
   Widget build(BuildContext context) {
-    final color = _statusColor();
+    final status = '${order['status'] ?? ''}';
+    final color = switch (status.toLowerCase()) {
+      'delivered' => Colors.green,
+      'shipped' => Colors.blue,
+      'processing' => Colors.orange,
+      'cancelled' => Colors.red,
+      _ => Colors.grey,
+    };
+    final image = order['image'];
 
     return Card(
       elevation: 2,
@@ -100,18 +59,18 @@ class _OrderCard extends StatelessWidget {
         padding: const EdgeInsets.all(14),
         child: Row(
           children: [
-            Container(
-              height: 56,
-              width: 56,
-              decoration: BoxDecoration(
-                color: Colors.brown.withValues(alpha: 0.12),
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: const Icon(
-                Icons.directions_car,
-                size: 30,
-                color: Colors.brown,
-              ),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(12),
+              child: image is String && image.isNotEmpty
+                  ? Image.network(
+                      '${ApiService.baseUrl}/carimages/${Uri.encodeComponent(image)}',
+                      height: 56,
+                      width: 56,
+                      fit: BoxFit.cover,
+                      errorBuilder: (context, error, stackTrace) =>
+                          _carPlaceholder(),
+                    )
+                  : _carPlaceholder(),
             ),
             const SizedBox(width: 14),
             Expanded(
@@ -119,7 +78,7 @@ class _OrderCard extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    item,
+                    '${order['car_name'] ?? 'Car'} ${order['model_year'] ?? ''}',
                     style: const TextStyle(
                       fontSize: 16,
                       fontWeight: FontWeight.bold,
@@ -127,17 +86,19 @@ class _OrderCard extends StatelessWidget {
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    '$id  •  $date',
+                    '#${order['order_number'] ?? ''}  •  '
+                    '${formatDate(order['order_date'])}',
                     style: const TextStyle(color: Colors.grey),
                   ),
                   const SizedBox(height: 6),
                   Text(
-                    price,
+                    formatKes(order['total_amount']),
                     style: const TextStyle(fontWeight: FontWeight.w600),
                   ),
                 ],
               ),
             ),
+            const SizedBox(width: 8),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
               decoration: BoxDecoration(
@@ -145,7 +106,9 @@ class _OrderCard extends StatelessWidget {
                 borderRadius: BorderRadius.circular(20),
               ),
               child: Text(
-                status,
+                status.isEmpty
+                    ? 'Unknown'
+                    : '${status[0].toUpperCase()}${status.substring(1)}',
                 style: TextStyle(
                   color: color,
                   fontSize: 12,
@@ -153,6 +116,39 @@ class _OrderCard extends StatelessWidget {
                 ),
               ),
             ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _carPlaceholder() {
+    return Container(
+      height: 56,
+      width: 56,
+      color: Colors.brown.withValues(alpha: 0.12),
+      child: const Icon(Icons.directions_car, color: Colors.brown),
+    );
+  }
+}
+
+class _LoadError extends StatelessWidget {
+  const _LoadError({required this.message, required this.onRetry});
+
+  final String message;
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(message, textAlign: TextAlign.center),
+            const SizedBox(height: 12),
+            ElevatedButton(onPressed: onRetry, child: const Text('Try again')),
           ],
         ),
       ),

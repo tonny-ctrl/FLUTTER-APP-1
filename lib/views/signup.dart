@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_application_1/configs/colors.dart';
+import 'package:flutter_application_1/services/api_service.dart';
 import 'package:get/get_core/src/get_main.dart';
 import 'package:get/get_navigation/src/extension_navigation.dart';
 import 'package:get/get_navigation/src/snackbar/snackbar.dart';
@@ -75,6 +76,7 @@ class SignUpScreen extends StatelessWidget {
             ),
             TextField(
               controller: passwordController,
+              obscureText: true,
               decoration: const InputDecoration(
                 hintText: "Enter your password",
                 border: OutlineInputBorder(),
@@ -83,10 +85,11 @@ class SignUpScreen extends StatelessWidget {
             ),
             SizedBox(height: 15),
             MaterialButton(
-              onPressed: () {
-                if (usernameController.text.isEmpty ||
-                    emailController.text.isEmpty ||
-                    passwordController.text.isEmpty) {
+              onPressed: () async {
+                final username = usernameController.text.trim();
+                final email = emailController.text.trim();
+                final password = passwordController.text;
+                if (username.isEmpty || email.isEmpty || password.isEmpty) {
                   Get.snackbar(
                     "Error",
                     "please enter username,email and password",
@@ -95,16 +98,32 @@ class SignUpScreen extends StatelessWidget {
                     colorText: Colors.white,
                   );
                   return;
-                } else {
+                }
+
+                try {
+                  await ApiService.instance.register(
+                    username: username,
+                    email: email,
+                    password: password,
+                  );
+                  passwordController.clear();
                   Get.snackbar(
                     "Sign Up Successful",
-                    "The username is ${usernameController.text}, the email is ${emailController.text}, and the password is ${passwordController.text}",
+                    "Your account has been created. You can now log in.",
                     snackPosition: SnackPosition.BOTTOM,
                     backgroundColor: Colors.blueAccent,
                     colorText: Colors.white,
                   );
+                  Navigator.pop(context);
+                } on ApiException catch (error) {
+                  Get.snackbar(
+                    "Sign Up Failed",
+                    error.message,
+                    snackPosition: SnackPosition.BOTTOM,
+                    backgroundColor: Colors.redAccent,
+                    colorText: Colors.white,
+                  );
                 }
-                // Handle sign-up logic here
               },
               color: primaryColor,
               minWidth: double.infinity,

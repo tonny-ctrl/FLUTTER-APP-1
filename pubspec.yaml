@@ -36,6 +36,8 @@ dependencies:
   cupertino_icons: ^1.0.8
   get: ^4.7.3
   animated_bottom_navigation_bar: ^1.4.1
+  get_storage: ^2.1.1
+  http: ^1.6.0
 
 dev_dependencies:
   flutter_test:

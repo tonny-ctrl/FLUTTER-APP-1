@@ -1,4 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_application_1/controllers/carscontroller.dart';
+import 'package:flutter_application_1/services/api_service.dart';
+import 'package:flutter_application_1/utils/formatters.dart';
+import 'package:get/get.dart';
+
+CarsController carsController = Get.put(CarsController());
 
 class CarsScreen extends StatefulWidget {
   const CarsScreen({super.key});
@@ -8,352 +14,278 @@ class CarsScreen extends StatefulWidget {
 }
 
 class _CarsScreenState extends State<CarsScreen> {
-  // Hardcoded cars
-  static const List<_Car> allCars = [
-    _Car(
-      name: 'Toyota Prado TX',
-      year: '2018',
-      price: 'KES 6,200,000',
-      mileage: '78,000 km',
-      fuel: 'Diesel',
-      transmission: 'Automatic',
-      location: 'Nairobi',
-    ),
-    _Car(
-      name: 'Mazda CX-5',
-      year: '2019',
-      price: 'KES 3,450,000',
-      mileage: '54,000 km',
-      fuel: 'Petrol',
-      transmission: 'Automatic',
-      location: 'Athi River',
-    ),
-    _Car(
-      name: 'Subaru Forester XT',
-      year: '2017',
-      price: 'KES 2,850,000',
-      mileage: '92,000 km',
-      fuel: 'Petrol',
-      transmission: 'Automatic',
-      location: 'Mombasa',
-    ),
-    _Car(
-      name: 'Honda Fit',
-      year: '2016',
-      price: 'KES 1,100,000',
-      mileage: '110,000 km',
-      fuel: 'Petrol',
-      transmission: 'CVT',
-      location: 'Nairobi',
-    ),
-    _Car(
-      name: 'Toyota Hilux Double Cab',
-      year: '2020',
-      price: 'KES 5,400,000',
-      mileage: '41,000 km',
-      fuel: 'Diesel',
-      transmission: 'Manual',
-      location: 'Nakuru',
-    ),
-    _Car(
-      name: 'Nissan Note',
-      year: '2017',
-      price: 'KES 950,000',
-      mileage: '88,000 km',
-      fuel: 'Petrol',
-      transmission: 'CVT',
-      location: 'Machakos',
-    ),
-  ];
-
-  final TextEditingController _searchController = TextEditingController();
-  final Set<String> _favorites = {};
-  String _query = '';
-
-  @override
-  void dispose() {
-    _searchController.dispose();
-    super.dispose();
-  }
-
-  void _showDetails(_Car car) {
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-      ),
-      builder: (context) {
-        return Padding(
-          padding: const EdgeInsets.all(20),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Container(
-                height: 150,
-                width: double.infinity,
-                decoration: BoxDecoration(
-                  color: Colors.brown.withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(14),
-                ),
-                child: const Icon(
-                  Icons.directions_car,
-                  size: 90,
-                  color: Colors.brown,
-                ),
-              ),
-              const SizedBox(height: 16),
-              Text(
-                '${car.name} ${car.year}',
-                style: const TextStyle(
-                  fontSize: 22,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-              const SizedBox(height: 4),
-              Text(
-                car.price,
-                style: const TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.w600,
-                  color: Colors.brown,
-                ),
-              ),
-              const SizedBox(height: 16),
-              _DetailRow(
-                icon: Icons.speed,
-                label: 'Mileage',
-                value: car.mileage,
-              ),
-              _DetailRow(
-                icon: Icons.local_gas_station,
-                label: 'Fuel',
-                value: car.fuel,
-              ),
-              _DetailRow(
-                icon: Icons.settings,
-                label: 'Transmission',
-                value: car.transmission,
-              ),
-              _DetailRow(
-                icon: Icons.location_on,
-                label: 'Location',
-                value: car.location,
-              ),
-              const SizedBox(height: 20),
-              SizedBox(
-                width: double.infinity,
-                child: ElevatedButton.icon(
-                  onPressed: () => Navigator.pop(context),
-                  icon: const Icon(Icons.shopping_cart),
-                  label: const Text('Buy / Reserve'),
-                ),
-              ),
-              const SizedBox(height: 10),
-            ],
-          ),
-        );
-      },
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
-    final cars = allCars
-        .where(
-          (c) => '${c.name} ${c.year}'.toLowerCase().contains(
-            _query.toLowerCase(),
-          ),
-        )
-        .toList();
-
-    return Scaffold(
-      appBar: AppBar(title: const Text('Cars'), centerTitle: true),
-      body: Column(
-        children: [
-          // Search bar
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
-            child: TextField(
-              controller: _searchController,
-              onChanged: (value) => setState(() => _query = value),
-              decoration: InputDecoration(
-                hintText: 'Search cars...',
-                prefixIcon: const Icon(Icons.search),
-                suffixIcon: _query.isEmpty
-                    ? null
-                    : IconButton(
-                        icon: const Icon(Icons.clear),
-                        onPressed: () {
-                          _searchController.clear();
-                          setState(() => _query = '');
-                        },
-                      ),
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(14),
-                ),
+    return Obx(() {
+      final cars = carsController.visibleCars;
+      final categoryName = carsController.selectedCategoryName.value;
+      return Scaffold(
+        appBar: AppBar(
+          title: Text(categoryName.isEmpty ? 'Cars' : categoryName),
+          actions: [
+            if (categoryName.isNotEmpty)
+              IconButton(
+                onPressed: carsController.clearCategoryFilter,
+                tooltip: 'Show all cars',
+                icon: const Icon(Icons.filter_alt_off),
               ),
+            IconButton(
+              onPressed: carsController.getCars,
+              tooltip: 'Refresh cars',
+              icon: const Icon(Icons.refresh),
             ),
-          ),
-
-          // Results
-          Expanded(
-            child: cars.isEmpty
-                ? const Center(child: Text('No cars found'))
-                : ListView.separated(
-                    padding: const EdgeInsets.all(16),
-                    itemCount: cars.length,
-                    // ignore: unnecessary_underscores
-                    separatorBuilder: (_, __) => const SizedBox(height: 12),
-                    itemBuilder: (context, index) {
-                      final car = cars[index];
-                      final key = '${car.name}-${car.year}';
-                      final isFav = _favorites.contains(key);
-                      return _CarCard(
-                        car: car,
-                        isFavorite: isFav,
-                        onTap: () => _showDetails(car),
-                        onFavorite: () => setState(() {
-                          isFav ? _favorites.remove(key) : _favorites.add(key);
-                        }),
-                      );
-                    },
-                  ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _Car {
-  final String name;
-  final String year;
-  final String price;
-  final String mileage;
-  final String fuel;
-  final String transmission;
-  final String location;
-
-  const _Car({
-    required this.name,
-    required this.year,
-    required this.price,
-    required this.mileage,
-    required this.fuel,
-    required this.transmission,
-    required this.location,
-  });
-}
-
-class _CarCard extends StatelessWidget {
-  final _Car car;
-  final bool isFavorite;
-  final VoidCallback onTap;
-  final VoidCallback onFavorite;
-
-  const _CarCard({
-    required this.car,
-    required this.isFavorite,
-    required this.onTap,
-    required this.onFavorite,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Card(
-      elevation: 2,
-      clipBehavior: Clip.antiAlias,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-      child: InkWell(
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.all(12),
-          child: Row(
-            children: [
-              Container(
-                height: 80,
-                width: 90,
-                decoration: BoxDecoration(
-                  color: Colors.brown.withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: const Icon(
-                  Icons.directions_car,
-                  size: 44,
-                  color: Colors.brown,
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
+          ],
+        ),
+        body: carsController.isLoading.value
+            ? const Center(child: CircularProgressIndicator())
+            : carsController.errorMessage.value.isNotEmpty
+            ? Center(
                 child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
                   children: [
                     Text(
-                      '${car.name} ${car.year}',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.bold,
-                      ),
+                      carsController.errorMessage.value,
+                      textAlign: TextAlign.center,
                     ),
-                    const SizedBox(height: 4),
-                    Text(
-                      '${car.mileage}  •  ${car.fuel}  •  ${car.transmission}',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(color: Colors.grey, fontSize: 12),
-                    ),
-                    const SizedBox(height: 6),
-                    Text(
-                      car.price,
-                      style: const TextStyle(
-                        fontWeight: FontWeight.w600,
-                        color: Colors.brown,
-                      ),
+                    const SizedBox(height: 12),
+                    ElevatedButton(
+                      onPressed: carsController.getCars,
+                      child: const Text('Try again'),
                     ),
                   ],
                 ),
-              ),
-              IconButton(
-                onPressed: onFavorite,
-                icon: Icon(
-                  isFavorite ? Icons.favorite : Icons.favorite_border,
-                  color: isFavorite ? Colors.red : Colors.grey,
+              )
+            : cars.isEmpty
+            ? Center(
+                child: Text(
+                  categoryName.isEmpty
+                      ? 'No cars found'
+                      : 'No $categoryName found',
                 ),
+              )
+            : ListView.separated(
+                itemCount: cars.length,
+                separatorBuilder: (_, _) => const Divider(height: 1),
+                itemBuilder: (context, index) {
+                  final car = cars[index];
+                  final image = car['image'];
+                  return ListTile(
+                    onTap: () => _showCarDetails(car),
+                    leading: ClipRRect(
+                      borderRadius: BorderRadius.circular(8),
+                      child: image is String && image.isNotEmpty
+                          ? Image.network(
+                              '${ApiService.baseUrl}/carimages/${Uri.encodeComponent(image)}',
+                              width: 90,
+                              height: 64,
+                              fit: BoxFit.cover,
+                              errorBuilder: (context, error, stackTrace) =>
+                                  _carPlaceholder(),
+                            )
+                          : _carPlaceholder(),
+                    ),
+                    title: Text('${car['name'] ?? 'Car'}'),
+                    subtitle: Text(
+                      '${car['model_year'] ?? ''} • '
+                      '${_statusLabel(car['status'])}',
+                    ),
+                    trailing: Text(formatKes(car['price'])),
+                  );
+                },
               ),
-            ],
-          ),
+      );
+    });
+  }
+
+  void _showCarDetails(Map<String, dynamic> car) {
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (context) => _CarDetailsSheet(
+        car: car,
+        controller: carsController,
+        onReserve: () => _reserveCar(car),
+      ),
+    );
+  }
+
+  Future<void> _reserveCar(Map<String, dynamic> car) async {
+    final carId = int.tryParse('${car['id']}');
+    if (carId == null) {
+      Get.snackbar('Could not reserve car', 'This car has an invalid ID.');
+      return;
+    }
+
+    try {
+      final order = await carsController.reserveCar(carId);
+      if (!mounted) return;
+      Navigator.of(context).pop();
+      Get.snackbar(
+        'Reservation complete',
+        'Order ${order['order_number']} has been created.',
+      );
+    } on ApiException catch (error) {
+      await carsController.getCars();
+      Get.snackbar('Could not reserve car', error.message);
+    }
+  }
+
+  String _statusLabel(Object? value) {
+    final status = '${value ?? 'available'}';
+    return '${status[0].toUpperCase()}${status.substring(1)}';
+  }
+
+  Widget _carPlaceholder() {
+    return Container(
+      width: 90,
+      height: 64,
+      color: Colors.brown.withValues(alpha: 0.12),
+      child: const Icon(Icons.directions_car, color: Colors.brown),
+    );
+  }
+}
+
+class _CarDetailsSheet extends StatelessWidget {
+  const _CarDetailsSheet({
+    required this.car,
+    required this.controller,
+    required this.onReserve,
+  });
+
+  final Map<String, dynamic> car;
+  final CarsController controller;
+  final VoidCallback onReserve;
+
+  @override
+  Widget build(BuildContext context) {
+    final image = car['image'];
+    final carId = int.tryParse('${car['id']}');
+    final status = '${car['status'] ?? 'available'}'.toLowerCase();
+    final isAvailable = status == 'available';
+
+    return SafeArea(
+      child: SingleChildScrollView(
+        padding: EdgeInsets.fromLTRB(
+          20,
+          8,
+          20,
+          20 + MediaQuery.viewInsetsOf(context).bottom,
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ClipRRect(
+              borderRadius: BorderRadius.circular(14),
+              child: SizedBox(
+                width: double.infinity,
+                height: 210,
+                child: image is String && image.isNotEmpty
+                    ? Image.network(
+                        '${ApiService.baseUrl}/carimages/${Uri.encodeComponent(image)}',
+                        fit: BoxFit.cover,
+                        errorBuilder: (context, error, stackTrace) =>
+                            _carPlaceholder(),
+                      )
+                    : _carPlaceholder(),
+              ),
+            ),
+            const SizedBox(height: 16),
+            Text(
+              '${car['name'] ?? 'Car'} ${car['model_year'] ?? ''}',
+              style: Theme.of(context).textTheme.headlineSmall,
+            ),
+            const SizedBox(height: 6),
+            Text(
+              formatKes(car['price']),
+              style: const TextStyle(
+                fontSize: 20,
+                fontWeight: FontWeight.w600,
+                color: Colors.brown,
+              ),
+            ),
+            const SizedBox(height: 12),
+            _DetailRow(label: 'Mileage', value: '${car['mileage'] ?? 0} km'),
+            _DetailRow(
+              label: 'Fuel',
+              value: '${car['fuel_type'] ?? 'Not specified'}',
+            ),
+            _DetailRow(
+              label: 'Transmission',
+              value: '${car['transmission'] ?? 'Not specified'}',
+            ),
+            _DetailRow(
+              label: 'Location',
+              value: '${car['location'] ?? 'Not specified'}',
+            ),
+            _DetailRow(label: 'Status', value: _statusLabel(car['status'])),
+            const SizedBox(height: 16),
+            SizedBox(
+              width: double.infinity,
+              child: Obx(() {
+                final isReserving = controller.reservingCarId.value == carId;
+                return ElevatedButton.icon(
+                  onPressed: isAvailable && !isReserving ? onReserve : null,
+                  icon: isReserving
+                      ? const SizedBox(
+                          width: 18,
+                          height: 18,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : const Icon(Icons.bookmark_add),
+                  label: Text(
+                    isReserving
+                        ? 'Reserving...'
+                        : isAvailable
+                        ? 'Reserve car'
+                        : status == 'reserved'
+                        ? 'Already reserved'
+                        : 'Sold',
+                  ),
+                );
+              }),
+            ),
+          ],
         ),
       ),
+    );
+  }
+
+  String _statusLabel(Object? value) {
+    final status = '${value ?? 'available'}';
+    return '${status[0].toUpperCase()}${status.substring(1)}';
+  }
+
+  Widget _carPlaceholder() {
+    return Container(
+      color: Colors.brown.withValues(alpha: 0.12),
+      child: const Icon(Icons.directions_car, size: 64, color: Colors.brown),
     );
   }
 }
 
 class _DetailRow extends StatelessWidget {
-  final IconData icon;
+  const _DetailRow({required this.label, required this.value});
+
   final String label;
   final String value;
-
-  const _DetailRow({
-    required this.icon,
-    required this.label,
-    required this.value,
-  });
 
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 6),
+      padding: const EdgeInsets.symmetric(vertical: 5),
       child: Row(
         children: [
-          Icon(icon, size: 20, color: Colors.brown),
-          const SizedBox(width: 12),
           Text(label, style: const TextStyle(color: Colors.grey)),
           const Spacer(),
-          Text(value, style: const TextStyle(fontWeight: FontWeight.w600)),
+          Flexible(
+            child: Text(
+              value,
+              textAlign: TextAlign.end,
+              style: const TextStyle(fontWeight: FontWeight.w500),
+            ),
+          ),
         ],
       ),
     );
