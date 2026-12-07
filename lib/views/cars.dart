@@ -4,8 +4,6 @@ import 'package:flutter_application_1/services/api_service.dart';
 import 'package:flutter_application_1/utils/formatters.dart';
 import 'package:get/get.dart';
 
-CarsController carsController = Get.put(CarsController());
-
 class CarsScreen extends StatefulWidget {
   const CarsScreen({super.key});
 
@@ -14,6 +12,14 @@ class CarsScreen extends StatefulWidget {
 }
 
 class _CarsScreenState extends State<CarsScreen> {
+  late final CarsController carsController;
+
+  @override
+  void initState() {
+    super.initState();
+    carsController = Get.find<CarsController>();
+  }
+
   @override
   Widget build(BuildContext context) {
     return Obx(() {

@@ -103,9 +103,7 @@ class CategoryScreen extends StatelessWidget {
                                     }
 
                                     final carsController =
-                                        Get.isRegistered<CarsController>()
-                                        ? Get.find<CarsController>()
-                                        : Get.put(CarsController());
+                                        Get.find<CarsController>();
                                     carsController.selectCategory(
                                       categoryId,
                                       '${category['name']}',

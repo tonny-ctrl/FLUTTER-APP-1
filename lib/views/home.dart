@@ -1,6 +1,7 @@
 import 'package:animated_bottom_navigation_bar/animated_bottom_navigation_bar.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_application_1/configs/colors.dart';
+import 'package:flutter_application_1/controllers/carscontroller.dart';
 import 'package:flutter_application_1/controllers/categorycontroller.dart';
 import 'package:flutter_application_1/controllers/homecontroller.dart';
 import 'package:flutter_application_1/views/cars.dart';
@@ -16,6 +17,7 @@ class HomeScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final controller = Get.put(HomeController());
+    Get.put(CarsController(), permanent: true);
 
     // Replace these with your real pages (dashboard, orders, etc.)
     final pages = const [
