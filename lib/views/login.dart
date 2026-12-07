@@ -16,7 +16,7 @@ class LoginScreen extends StatelessWidget {
     usernameController.text = loginController.readUsername();
     return Scaffold(
       appBar: AppBar(
-        title: Text("Daystar Application"),
+        title: const Text("Classic Cars"),
         backgroundColor: primaryColor,
         foregroundColor: Colors.white,
         centerTitle: true,

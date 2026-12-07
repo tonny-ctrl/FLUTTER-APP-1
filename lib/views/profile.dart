@@ -100,6 +100,25 @@ class ProfileScreen extends StatelessWidget {
               SizedBox(
                 width: double.infinity,
                 child: OutlinedButton.icon(
+                  onPressed: () =>
+                      _showEditProfile(context, controller, profile),
+                  icon: const Icon(Icons.edit),
+                  label: const Text('Edit Profile'),
+                ),
+              ),
+              const SizedBox(height: 10),
+              SizedBox(
+                width: double.infinity,
+                child: OutlinedButton.icon(
+                  onPressed: () => _showChangePassword(context, controller),
+                  icon: const Icon(Icons.lock_reset),
+                  label: const Text('Change Password'),
+                ),
+              ),
+              const SizedBox(height: 10),
+              SizedBox(
+                width: double.infinity,
+                child: OutlinedButton.icon(
                   onPressed: () async {
                     try {
                       await ApiService.instance.logout();
@@ -118,6 +137,265 @@ class ProfileScreen extends StatelessWidget {
         ),
       );
     });
+  }
+
+  Future<void> _showEditProfile(
+    BuildContext context,
+    ProfileController controller,
+    Map<String, dynamic> profile,
+  ) async {
+    final formKey = GlobalKey<FormState>();
+    final username = TextEditingController(
+      text: '${profile['username'] ?? ''}',
+    );
+    final email = TextEditingController(text: '${profile['email'] ?? ''}');
+    final phone = TextEditingController(text: '${profile['phone'] ?? ''}');
+    final address = TextEditingController(text: '${profile['address'] ?? ''}');
+
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (sheetContext) => Padding(
+        padding: EdgeInsets.only(
+          left: 20,
+          right: 20,
+          top: 8,
+          bottom: MediaQuery.viewInsetsOf(sheetContext).bottom + 20,
+        ),
+        child: Form(
+          key: formKey,
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Edit Profile',
+                  style: Theme.of(sheetContext).textTheme.titleLarge,
+                ),
+                const SizedBox(height: 16),
+                TextFormField(
+                  controller: username,
+                  decoration: const InputDecoration(
+                    labelText: 'Username',
+                    border: OutlineInputBorder(),
+                    prefixIcon: Icon(Icons.person),
+                  ),
+                  validator: (value) => value == null || value.trim().isEmpty
+                      ? 'Enter a username'
+                      : null,
+                ),
+                const SizedBox(height: 12),
+                TextFormField(
+                  controller: email,
+                  keyboardType: TextInputType.emailAddress,
+                  decoration: const InputDecoration(
+                    labelText: 'Email',
+                    border: OutlineInputBorder(),
+                    prefixIcon: Icon(Icons.email),
+                  ),
+                  validator: (value) {
+                    if (value == null || value.trim().isEmpty) {
+                      return 'Enter an email';
+                    }
+                    if (!value.contains('@')) return 'Enter a valid email';
+                    return null;
+                  },
+                ),
+                const SizedBox(height: 12),
+                TextFormField(
+                  controller: phone,
+                  keyboardType: TextInputType.phone,
+                  decoration: const InputDecoration(
+                    labelText: 'Phone',
+                    border: OutlineInputBorder(),
+                    prefixIcon: Icon(Icons.phone),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                TextFormField(
+                  controller: address,
+                  minLines: 2,
+                  maxLines: 3,
+                  decoration: const InputDecoration(
+                    labelText: 'Address',
+                    border: OutlineInputBorder(),
+                    prefixIcon: Icon(Icons.location_on),
+                  ),
+                ),
+                const SizedBox(height: 16),
+                Obx(
+                  () => SizedBox(
+                    width: double.infinity,
+                    child: ElevatedButton(
+                      onPressed: controller.isSaving.value
+                          ? null
+                          : () async {
+                              if (!formKey.currentState!.validate()) return;
+                              try {
+                                final updated = await controller.updateProfile(
+                                  username: username.text.trim(),
+                                  email: email.text.trim(),
+                                  phone: phone.text.trim(),
+                                  address: address.text.trim(),
+                                );
+                                if (!sheetContext.mounted) return;
+                                Get.find<LoginController>().username.value =
+                                    '${updated['username'] ?? ''}';
+                                Get.find<LoginController>().store.write(
+                                  'username',
+                                  updated['username'],
+                                );
+                                Navigator.of(sheetContext).pop();
+                                Get.snackbar(
+                                  'Profile updated',
+                                  'Your profile changes have been saved.',
+                                );
+                              } on ApiException catch (error) {
+                                Get.snackbar('Update failed', error.message);
+                              }
+                            },
+                      child: controller.isSaving.value
+                          ? const SizedBox(
+                              width: 20,
+                              height: 20,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          : const Text('Save Changes'),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+
+    username.dispose();
+    email.dispose();
+    phone.dispose();
+    address.dispose();
+  }
+
+  Future<void> _showChangePassword(
+    BuildContext context,
+    ProfileController controller,
+  ) async {
+    final formKey = GlobalKey<FormState>();
+    final currentPassword = TextEditingController();
+    final newPassword = TextEditingController();
+    final confirmPassword = TextEditingController();
+
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (sheetContext) => Padding(
+        padding: EdgeInsets.only(
+          left: 20,
+          right: 20,
+          top: 8,
+          bottom: MediaQuery.viewInsetsOf(sheetContext).bottom + 20,
+        ),
+        child: Form(
+          key: formKey,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Change Password',
+                style: Theme.of(sheetContext).textTheme.titleLarge,
+              ),
+              const SizedBox(height: 16),
+              TextFormField(
+                controller: currentPassword,
+                obscureText: true,
+                decoration: const InputDecoration(
+                  labelText: 'Current password',
+                  border: OutlineInputBorder(),
+                  prefixIcon: Icon(Icons.lock_outline),
+                ),
+                validator: (value) => value == null || value.isEmpty
+                    ? 'Enter your current password'
+                    : null,
+              ),
+              const SizedBox(height: 12),
+              TextFormField(
+                controller: newPassword,
+                obscureText: true,
+                decoration: const InputDecoration(
+                  labelText: 'New password',
+                  border: OutlineInputBorder(),
+                  prefixIcon: Icon(Icons.lock),
+                ),
+                validator: (value) {
+                  if (value == null || value.length < 8) {
+                    return 'Use at least 8 characters';
+                  }
+                  return null;
+                },
+              ),
+              const SizedBox(height: 12),
+              TextFormField(
+                controller: confirmPassword,
+                obscureText: true,
+                decoration: const InputDecoration(
+                  labelText: 'Confirm new password',
+                  border: OutlineInputBorder(),
+                  prefixIcon: Icon(Icons.lock),
+                ),
+                validator: (value) =>
+                    value != newPassword.text ? 'Passwords do not match' : null,
+              ),
+              const SizedBox(height: 16),
+              Obx(
+                () => SizedBox(
+                  width: double.infinity,
+                  child: ElevatedButton(
+                    onPressed: controller.isSaving.value
+                        ? null
+                        : () async {
+                            if (!formKey.currentState!.validate()) return;
+                            try {
+                              await controller.changePassword(
+                                currentPassword: currentPassword.text,
+                                newPassword: newPassword.text,
+                              );
+                              if (!sheetContext.mounted) return;
+                              Navigator.of(sheetContext).pop();
+                              Get.snackbar(
+                                'Password changed',
+                                'Your password has been updated.',
+                              );
+                            } on ApiException catch (error) {
+                              Get.snackbar(
+                                'Password change failed',
+                                error.message,
+                              );
+                            }
+                          },
+                    child: controller.isSaving.value
+                        ? const SizedBox(
+                            width: 20,
+                            height: 20,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : const Text('Change Password'),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+
+    currentPassword.dispose();
+    newPassword.dispose();
+    confirmPassword.dispose();
   }
 
   static String _providedValue(Object? value) {

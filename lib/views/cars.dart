@@ -25,7 +25,10 @@ class _CarsScreenState extends State<CarsScreen> {
           actions: [
             if (categoryName.isNotEmpty)
               IconButton(
-                onPressed: carsController.clearCategoryFilter,
+                onPressed: () async {
+                  carsController.clearCategoryFilter();
+                  await carsController.getCars();
+                },
                 tooltip: 'Show all cars',
                 icon: const Icon(Icons.filter_alt_off),
               ),
@@ -63,33 +66,38 @@ class _CarsScreenState extends State<CarsScreen> {
                       : 'No $categoryName found',
                 ),
               )
-            : ListView.separated(
-                itemCount: cars.length,
-                separatorBuilder: (_, _) => const Divider(height: 1),
-                itemBuilder: (context, index) {
-                  final car = cars[index];
-                  final image = car['image'];
-                  return ListTile(
-                    onTap: () => _showCarDetails(car),
-                    leading: ClipRRect(
-                      borderRadius: BorderRadius.circular(8),
-                      child: image is String && image.isNotEmpty
-                          ? Image.network(
-                              '${ApiService.baseUrl}/carimages/${Uri.encodeComponent(image)}',
-                              width: 90,
-                              height: 64,
-                              fit: BoxFit.cover,
-                              errorBuilder: (context, error, stackTrace) =>
-                                  _carPlaceholder(),
-                            )
-                          : _carPlaceholder(),
+            : LayoutBuilder(
+                builder: (context, constraints) {
+                  final contentWidth = constraints.maxWidth < 1200
+                      ? constraints.maxWidth
+                      : 1200.0;
+                  final crossAxisCount = contentWidth >= 1000
+                      ? 3
+                      : contentWidth >= 620
+                      ? 2
+                      : 1;
+
+                  return Center(
+                    child: SizedBox(
+                      width: contentWidth,
+                      child: GridView.builder(
+                        padding: EdgeInsets.all(contentWidth < 620 ? 12 : 20),
+                        itemCount: cars.length,
+                        gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                          crossAxisCount: crossAxisCount,
+                          crossAxisSpacing: 16,
+                          mainAxisSpacing: 16,
+                          mainAxisExtent: 360,
+                        ),
+                        itemBuilder: (context, index) {
+                          final car = cars[index];
+                          return _VehicleCard(
+                            car: car,
+                            onTap: () => _showCarDetails(car),
+                          );
+                        },
+                      ),
                     ),
-                    title: Text('${car['name'] ?? 'Car'}'),
-                    subtitle: Text(
-                      '${car['model_year'] ?? ''} • '
-                      '${_statusLabel(car['status'])}',
-                    ),
-                    trailing: Text(formatKes(car['price'])),
                   );
                 },
               ),
@@ -130,18 +138,159 @@ class _CarsScreenState extends State<CarsScreen> {
       Get.snackbar('Could not reserve car', error.message);
     }
   }
+}
 
-  String _statusLabel(Object? value) {
-    final status = '${value ?? 'available'}';
-    return '${status[0].toUpperCase()}${status.substring(1)}';
+class _VehicleCard extends StatelessWidget {
+  const _VehicleCard({required this.car, required this.onTap});
+
+  final Map<String, dynamic> car;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final image = car['image'];
+    final status = '${car['status'] ?? 'available'}';
+    final normalizedStatus = status.toLowerCase();
+    final statusColor = switch (normalizedStatus) {
+      'available' => const Color(0xFF23734F),
+      'reserved' => const Color(0xFF9A5A16),
+      _ => const Color(0xFF5C5960),
+    };
+
+    return Material(
+      color: Theme.of(context).colorScheme.surface,
+      elevation: 2,
+      shadowColor: Colors.black.withValues(alpha: 0.12),
+      borderRadius: BorderRadius.circular(18),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Expanded(
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  if (image is String && image.isNotEmpty)
+                    Image.network(
+                      '${ApiService.baseUrl}/carimages/${Uri.encodeComponent(image)}',
+                      fit: BoxFit.cover,
+                      errorBuilder: (context, error, stackTrace) =>
+                          const _CarImagePlaceholder(),
+                    )
+                  else
+                    const _CarImagePlaceholder(),
+                  Positioned(
+                    top: 12,
+                    left: 12,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 6,
+                      ),
+                      decoration: BoxDecoration(
+                        color: statusColor,
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                      child: Text(
+                        status[0].toUpperCase() + status.substring(1),
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                  ),
+                  Positioned(
+                    right: 12,
+                    bottom: 12,
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        color: Colors.black.withValues(alpha: 0.45),
+                        shape: BoxShape.circle,
+                      ),
+                      child: const SizedBox(
+                        width: 36,
+                        height: 36,
+                        child: Icon(
+                          Icons.arrow_outward_rounded,
+                          color: Colors.white,
+                          size: 18,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(14, 12, 14, 14),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    '${car['name'] ?? 'Car'}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: Theme.of(context).textTheme.titleMedium
+                        ?.copyWith(fontWeight: FontWeight.w700),
+                  ),
+                  const SizedBox(height: 8),
+                  Row(
+                    children: [
+                      const Icon(
+                        Icons.calendar_today_outlined,
+                        size: 15,
+                        color: Colors.black54,
+                      ),
+                      const SizedBox(width: 6),
+                      Expanded(
+                        child: Text(
+                          '${car['model_year'] ?? 'Year not specified'}',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: Theme.of(context).textTheme.bodyMedium
+                              ?.copyWith(color: Colors.black54),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Flexible(
+                        child: Text(
+                          formatKes(car['price']),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          textAlign: TextAlign.end,
+                          style: Theme.of(context).textTheme.titleMedium
+                              ?.copyWith(
+                                color: const Color(0xFF704B3E),
+                                fontWeight: FontWeight.w800,
+                              ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
   }
+}
 
-  Widget _carPlaceholder() {
-    return Container(
-      width: 90,
-      height: 64,
+class _CarImagePlaceholder extends StatelessWidget {
+  const _CarImagePlaceholder();
+
+  @override
+  Widget build(BuildContext context) {
+    return ColoredBox(
       color: Colors.brown.withValues(alpha: 0.12),
-      child: const Icon(Icons.directions_car, color: Colors.brown),
+      child: const Center(
+        child: Icon(Icons.directions_car, size: 64, color: Colors.brown),
+      ),
     );
   }
 }
@@ -163,6 +312,7 @@ class _CarDetailsSheet extends StatelessWidget {
     final carId = int.tryParse('${car['id']}');
     final status = '${car['status'] ?? 'available'}'.toLowerCase();
     final isAvailable = status == 'available';
+    final mileage = int.tryParse('${car['mileage'] ?? ''}') ?? 0;
 
     return SafeArea(
       child: SingleChildScrollView(
@@ -206,7 +356,10 @@ class _CarDetailsSheet extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 12),
-            _DetailRow(label: 'Mileage', value: '${car['mileage'] ?? 0} km'),
+            _DetailRow(
+              label: 'Mileage',
+              value: mileage > 0 ? '$mileage km' : 'Not specified',
+            ),
             _DetailRow(
               label: 'Fuel',
               value: '${car['fuel_type'] ?? 'Not specified'}',

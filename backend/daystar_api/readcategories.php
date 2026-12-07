@@ -12,7 +12,7 @@ try {
          FROM categories
          LEFT JOIN cars ON cars.category_id = categories.id
          GROUP BY categories.id, categories.name, categories.icon
-         ORDER BY categories.name'
+         ORDER BY categories.id'
     );
     while ($row = $result->fetch_assoc()) {
         $data[] = $row;

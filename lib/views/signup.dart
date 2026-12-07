@@ -16,7 +16,7 @@ class SignUpScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text("Daystar Application"),
+        title: const Text("Classic Cars"),
         backgroundColor: primaryColor,
         foregroundColor: Colors.white,
         centerTitle: true,

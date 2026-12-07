@@ -40,7 +40,11 @@ class CarsController extends GetxController {
     isLoading.value = true;
     errorMessage.value = '';
     try {
-      cars.assignAll(await ApiService.instance.getCars());
+      cars.assignAll(
+        await ApiService.instance.getCars(
+          categoryId: selectedCategoryId.value,
+        ),
+      );
     } on ApiException catch (error) {
       errorMessage.value = error.message;
     } finally {

@@ -66,14 +66,43 @@ class ApiService {
     }, requiresAuth: false);
   }
 
-  Future<List<Map<String, dynamic>>> getCars() async {
-    final response = await _get('readcars.php', requiresAuth: false);
+  Future<List<Map<String, dynamic>>> getCars({int? categoryId}) async {
+    final categoryQuery = categoryId == null ? '' : '?category_id=$categoryId';
+    final response = await _get(
+      'readcars.php$categoryQuery',
+      requiresAuth: false,
+    );
     return _readRows(response, 'cars');
   }
 
   Future<Map<String, dynamic>> getProfile() async {
     final response = await _get('readprofile.php');
     return _readObject(response, 'profile');
+  }
+
+  Future<Map<String, dynamic>> updateProfile({
+    required String username,
+    required String email,
+    String? phone,
+    String? address,
+  }) async {
+    final response = await _post('updateprofile.php', {
+      'username': username,
+      'email': email,
+      'phone': phone ?? '',
+      'address': address ?? '',
+    }, requiresAuth: true);
+    return _readObject(response, 'profile');
+  }
+
+  Future<void> changePassword({
+    required String currentPassword,
+    required String newPassword,
+  }) async {
+    await _post('changepassword.php', {
+      'current_password': currentPassword,
+      'new_password': newPassword,
+    }, requiresAuth: true);
   }
 
   Future<List<Map<String, dynamic>>> getOrders() async {

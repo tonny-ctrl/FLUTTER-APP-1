@@ -1,6 +1,7 @@
 import 'package:animated_bottom_navigation_bar/animated_bottom_navigation_bar.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_application_1/configs/colors.dart';
+import 'package:flutter_application_1/controllers/categorycontroller.dart';
 import 'package:flutter_application_1/controllers/homecontroller.dart';
 import 'package:flutter_application_1/views/cars.dart';
 import 'package:flutter_application_1/views/category.dart';
@@ -41,7 +42,12 @@ class HomeScreen extends StatelessWidget {
           notchSmoothness: NotchSmoothness.verySmoothEdge,
           leftCornerRadius: 32,
           rightCornerRadius: 32,
-          onTap: controller.updateActiveIndex,
+          onTap: (index) {
+            controller.updateActiveIndex(index);
+            if (index == 1 && Get.isRegistered<CategoryController>()) {
+              Get.find<CategoryController>().getCategories();
+            }
+          },
           backgroundColor: primaryColor,
           activeColor: Colors.white,
           inactiveColor: Colors.white54,

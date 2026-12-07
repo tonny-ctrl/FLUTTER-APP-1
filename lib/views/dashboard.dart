@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_application_1/configs/colors.dart';
 import 'package:flutter_application_1/controllers/dashboardcontroller.dart';
 import 'package:flutter_application_1/controllers/logincontroller.dart';
 import 'package:flutter_application_1/services/api_service.dart';
@@ -40,43 +41,65 @@ class DashboardScreen extends StatelessWidget {
                       style: TextStyle(color: Colors.grey),
                     ),
                     const SizedBox(height: 20),
-                    GridView.count(
-                      shrinkWrap: true,
-                      physics: const NeverScrollableScrollPhysics(),
-                      crossAxisCount: 2,
-                      crossAxisSpacing: 12,
-                      mainAxisSpacing: 12,
-                      childAspectRatio: 2.4,
-                      children: [
-                        _StatCard(
-                          stat: _Stat(
-                            label: 'Cars Listed',
-                            value: '${controller.stats['cars_listed'] ?? 0}',
-                            icon: Icons.directions_car,
-                          ),
-                        ),
-                        _StatCard(
-                          stat: _Stat(
-                            label: 'Sold',
-                            value: '${controller.stats['sold_count'] ?? 0}',
-                            icon: Icons.check_circle,
-                          ),
-                        ),
-                        _StatCard(
-                          stat: _Stat(
-                            label: 'Pending',
-                            value: '${controller.stats['pending_count'] ?? 0}',
-                            icon: Icons.hourglass_bottom,
-                          ),
-                        ),
-                        _StatCard(
-                          stat: _Stat(
-                            label: 'Revenue',
-                            value: formatKes(controller.stats['revenue']),
-                            icon: Icons.payments,
-                          ),
-                        ),
-                      ],
+                    LayoutBuilder(
+                      builder: (context, constraints) {
+                        final isWide = constraints.maxWidth >= 1000;
+                        final columns = isWide ? 4 : 2;
+                        final double aspectRatio = isWide
+                            ? 2
+                            : constraints.maxWidth >= 600
+                            ? 1.75
+                            : 1;
+
+                        return GridView.count(
+                          shrinkWrap: true,
+                          physics: const NeverScrollableScrollPhysics(),
+                          crossAxisCount: columns,
+                          crossAxisSpacing: 14,
+                          mainAxisSpacing: 14,
+                          childAspectRatio: aspectRatio,
+                          children: [
+                            _StatCard(
+                              stat: _Stat(
+                                label: 'Cars Listed',
+                                value:
+                                    '${controller.stats['cars_listed'] ?? 0}',
+                                description: 'Total inventory',
+                                icon: Icons.directions_car,
+                                color: primaryColor,
+                              ),
+                            ),
+                            _StatCard(
+                              stat: _Stat(
+                                label: 'Sold',
+                                value: '${controller.stats['sold_count'] ?? 0}',
+                                description: 'Cars marked sold',
+                                icon: Icons.check_circle,
+                                color: const Color(0xFF657D62),
+                              ),
+                            ),
+                            _StatCard(
+                              stat: _Stat(
+                                label: 'Processing',
+                                value:
+                                    '${controller.stats['pending_count'] ?? 0}',
+                                description: 'Orders in progress',
+                                icon: Icons.hourglass_bottom,
+                                color: const Color(0xFFAA7845),
+                              ),
+                            ),
+                            _StatCard(
+                              stat: _Stat(
+                                label: 'Revenue',
+                                value: formatKes(controller.stats['revenue']),
+                                description: 'From delivered orders',
+                                icon: Icons.payments,
+                                color: const Color(0xFF64778A),
+                              ),
+                            ),
+                          ],
+                        );
+                      },
                     ),
                     const SizedBox(height: 24),
                     const Text(
@@ -132,11 +155,19 @@ class DashboardScreen extends StatelessWidget {
 }
 
 class _Stat {
-  const _Stat({required this.label, required this.value, required this.icon});
+  const _Stat({
+    required this.label,
+    required this.value,
+    required this.description,
+    required this.icon,
+    required this.color,
+  });
 
   final String label;
   final String value;
+  final String description;
   final IconData icon;
+  final Color color;
 }
 
 class _StatCard extends StatelessWidget {
@@ -146,48 +177,74 @@ class _StatCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Card(
-      elevation: 2,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-      child: Padding(
-        padding: const EdgeInsets.all(14),
-        child: Row(
-          children: [
-            Container(
-              height: 44,
-              width: 44,
-              decoration: BoxDecoration(
-                color: Colors.brown.withValues(alpha: 0.12),
-                shape: BoxShape.circle,
-              ),
-              child: Icon(stat.icon, color: Colors.brown),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    stat.value,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.bold,
-                    ),
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: stat.color.withValues(alpha: 0.08),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: stat.color.withValues(alpha: 0.2)),
+        boxShadow: [
+          BoxShadow(
+            color: stat.color.withValues(alpha: 0.05),
+            blurRadius: 12,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  stat.label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: stat.color,
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
                   ),
-                  Text(
-                    stat.label,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(color: Colors.grey, fontSize: 12),
-                  ),
-                ],
+                ),
+              ),
+              const SizedBox(width: 6),
+              Container(
+                height: 38,
+                width: 38,
+                decoration: BoxDecoration(
+                  color: stat.color.withValues(alpha: 0.16),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Icon(stat.icon, color: stat.color, size: 20),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text(
+              stat.value,
+              style: const TextStyle(
+                fontSize: 29,
+                fontWeight: FontWeight.bold,
+                letterSpacing: -0.7,
               ),
             ),
-          ],
-        ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            stat.description,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              color: Colors.black.withValues(alpha: 0.58),
+              fontSize: 12,
+              fontWeight: FontWeight.w500,
+            ),
+          ),
+        ],
       ),
     );
   }

@@ -7,17 +7,17 @@ import 'package:get_storage/get_storage.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await GetStorage.init();
-  runApp(const DaystarApplication());
+  runApp(const ClassicCarsApplication());
 }
 
-class DaystarApplication extends StatelessWidget {
-  const DaystarApplication({super.key});
+class ClassicCarsApplication extends StatelessWidget {
+  const ClassicCarsApplication({super.key});
 
   @override
   Widget build(BuildContext context) {
     return GetMaterialApp(
       debugShowCheckedModeBanner: false,
-      title: 'Daystar Application',
+      title: 'Classic Cars',
       home: LoginScreen(),
       initialRoute: "/",
       getPages: myRoutes,
